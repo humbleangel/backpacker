@@ -10,39 +10,38 @@ That's the whole thing. No framework. No server. No config format. No profiler. 
 
 ## Install
 
-```
-pip install backpacker
-```
-
-Or just copy `backpacker/core.py` — it's a single file with zero dependencies.
-
-```
-pip install git+https://github.com/<your-user>/backpacker.git
+```bash
+npm install backpacker
 ```
 
-> If you want to use it without any install at all: copy the file, import it, done.
+Or just copy `src/core.ts` — it's a single file with zero runtime dependencies.
+
+```bash
+git clone https://github.com/humbleangel/backpacker.git
+```
 
 ---
 
 ## Usage
 
-```python
-import backpacker as bp
+```typescript
+import { enter, leave } from "backpacker";
 
-def divide(a: float, b: float) -> float:
-    bp.enter("divide", f"a={a}, b={b}")
-    result = a / b
-    bp.leave("divide", f"result={result}")
-    return result
+function divide(a: number, b: number): number {
+  enter("divide", `a=${a}, b=${b}`);
+  const result = a / b;
+  leave("divide", `result=${result}`);
+  return result;
+}
 
-divide(10, 2)
+divide(10, 2);
 ```
 
 Run once. Open `humanlog.txt`:
 
 ```
 2026-07-27 21:30:00 ENTER divide | a=10, b=2
-2026-07-27 21:30:00 LEAVE divide | result=5.0
+2026-07-27 21:30:00 LEAVE divide | result=5
 ```
 
 You just watched the backpacker walk through your function.
@@ -53,14 +52,16 @@ You just watched the backpacker walk through your function.
 
 | Note | When | Example |
 |------|------|---------|
-| `enter(location, carrying)` | The instant the backpacker arrives. | `ENTER validate_input \| raw_text=hello` |
+| `enter(location, carrying?)` | The instant the backpacker arrives. | `ENTER validate_input \| raw_text=hello` |
 | `action(location, doing)` | Mid-way, if something is worth saying. Optional. | `ACTION validate_input \| trimming whitespace` |
-| `leave(location, carrying)` | The instant the backpacker leaves. | `LEAVE validate_input \| text=hello` |
+| `leave(location, carrying?)` | The instant the backpacker leaves. | `LEAVE validate_input \| text=hello` |
 
 For trivial pieces — a one-liner, a module load, a config parse — use a single footprint:
 
-```python
-bp.footprint("config loaded", "config.json parsed OK")
+```typescript
+import { footprint } from "backpacker";
+
+footprint("config loaded", "config.json parsed OK");
 ```
 
 ---
@@ -77,16 +78,16 @@ The notes are hard-coded into the source at the points they describe. The note b
 
 | Code piece | Shape |
 |-----------|-------|
-| Function | enter(arguments) → leave(return value) |
-| Loop | enter(size) → action(progress) → leave(final count) |
-| Branch | enter(condition) → leave(branch taken) |
-| I/O call | enter(path/query) → action(bytes/status) → leave(response/error) |
-| State mutation | enter(old value) → leave(new value) |
-| Async boundary | enter(what awaited) → leave(resolved value) |
-| Callback/event | enter(event+payload) → leave(handler done) |
-| Module/conf load | enter(file) → leave(parsed or error) |
-| Lock/critical section | enter(lock id) → leave(acquired/released) |
-| Error path | enter(risky op) → leave(caught/rethrown/recovered) |
+| Function | `enter(arguments) → leave(return value)` |
+| Loop | `enter(size) → action(progress) → leave(final count)` |
+| Branch | `enter(condition) → leave(branch taken)` |
+| I/O call | `enter(path/query) → action(bytes/status) → leave(response/error)` |
+| State mutation | `enter(old value) → leave(new value)` |
+| Async boundary | `enter(what awaited) → leave(resolved value)` |
+| Callback/event | `enter(event+payload) → leave(handler done)` |
+| Module/conf load | `enter(file) → leave(parsed or error)` |
+| Lock/critical section | `enter(lock id) → leave(acquired/released)` |
+| Error path | `enter(risky op) → leave(caught/rethrown/recovered)` |
 
 ---
 
@@ -102,12 +103,14 @@ Because the write is cheap and the notes are plain text, you can afford to be ge
 
 Set the log file path via environment variable or code:
 
-```python
-bp.set_logfile("/path/to/my/log.txt")
+```typescript
+import { setLogfile } from "backpacker";
+
+setLogfile("/path/to/my/log.txt");
 ```
 
-```
-$env:BACKPACKER_LOG = "/path/to/my/log.txt"
+```bash
+export BACKPACKER_LOG=/path/to/my/log.txt
 ```
 
 Defaults to `humanlog.txt` in the current working directory.
@@ -116,7 +119,7 @@ Defaults to `humanlog.txt` in the current working directory.
 
 ## Thread safety
 
-All writes are protected by a thread lock. Safe to call from multiple threads.
+`appendFileSync` on a single file is atomic for small writes on POSIX and Windows. Safe to call from concurrent async tasks and worker threads.
 
 ---
 
@@ -124,18 +127,18 @@ All writes are protected by a thread lock. Safe to call from multiple threads.
 
 ```
 examples/
-├── 01_basic_function.py      # Function entry/exit
-├── 02_loop.py                # Iteration with progress
-├── 03_branch.py              # Conditional branches
-├── 04_io_operation.py        # File I/O with error handling
-├── 05_async.py               # Async await boundaries
-└── 06_state_mutation.py      # Variable reassignment
+├── 01-basic-function.ts      # Function entry/exit
+├── 02-loop.ts                 # Iteration with progress
+├── 03-branch.ts               # Conditional branches
+├── 04-io-operation.ts         # File I/O with error handling
+├── 05-async.ts                # Async await boundaries
+└── 06-state-mutation.ts       # Variable reassignment
 ```
 
 Run any example:
 
-```
-python examples/01_basic_function.py
+```bash
+npx tsx examples/01-basic-function.ts
 cat humanlog.txt
 ```
 
@@ -173,6 +176,16 @@ The name carries meaning: the backpack is what the traveler carries. The journey
 - Not a framework you build abstractions on top of
 
 Backpacker exists for *one* thing: when you are deep in a bug, and you need to *see* the path through the code in human words. Everything else is someone else's job.
+
+---
+
+## Development
+
+```bash
+npm install
+npm test
+npm run build
+```
 
 ---
 
